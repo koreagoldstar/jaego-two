@@ -1,3 +1,6 @@
+/** 2026-11 DB 합치기: 오늘의 재고 DB(cmelpqogzbftrvatkutf) 안의 별도 구역. 표·함수는 모두 여기 있음 */
+export const SHINHWA_SCHEMA = 'shinhwa'
+
 const BUILD_URL = 'https://placeholder.supabase.co'
 const BUILD_ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjJni43kdQwgnWNReilDMblYTn_I0'

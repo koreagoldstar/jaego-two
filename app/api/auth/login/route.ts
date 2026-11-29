@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
-import { getSupabaseEnvStatus } from '@/lib/supabase/supabasePublicEnv'
+import { getSupabaseEnvStatus, SHINHWA_SCHEMA } from '@/lib/supabase/supabasePublicEnv'
 import { formatAuthError } from '@/lib/auth-errors'
 
 function errRedirect(request: NextRequest, message: string) {
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
   const response = NextResponse.redirect(okUrl)
 
   const supabase = createServerClient(env.url, env.key, {
+    db: { schema: SHINHWA_SCHEMA },
     cookies: {
       getAll() {
         return request.cookies.getAll()

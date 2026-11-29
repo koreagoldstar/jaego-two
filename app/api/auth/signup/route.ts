@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
-import { getSupabaseEnvStatus } from '@/lib/supabase/supabasePublicEnv'
+import { getSupabaseEnvStatus, SHINHWA_SCHEMA } from '@/lib/supabase/supabasePublicEnv'
 import { formatAuthError } from '@/lib/auth-errors'
 import { isPublicPlanId } from '@/lib/saas/plans'
 import { SAAS_MODE } from '@/lib/saas/mode'
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.redirect(new URL('/dashboard', request.url), 303)
   const supabase = createServerClient(env.url, env.key, {
+    db: { schema: SHINHWA_SCHEMA },
     cookies: {
       getAll() {
         return request.cookies.getAll()
@@ -56,7 +57,8 @@ export async function POST(request: NextRequest) {
     password,
     options: {
       emailRedirectTo: new URL('/auth/callback', request.url).toString(),
-      data: { company_name: companyName, contact_name: contactName, phone, plan_id: plan },
+      // app: 같은 로그인 저장소를 쓰는 오늘의 재고가 이 계정에 회사를 만들지 않게 하는 표시
+      data: { app: 'shinhwa', company_name: companyName, contact_name: contactName, phone, plan_id: plan },
     },
   })
 
