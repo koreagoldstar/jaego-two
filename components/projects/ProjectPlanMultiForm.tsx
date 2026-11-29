@@ -15,6 +15,8 @@ type Row = {
   id: string
   item_id: string
   planned_qty: number
+  /** 품목 검색어 (저장하지 않음) */
+  q?: string
 }
 
 type ProjectSeed = {
@@ -113,6 +115,21 @@ export function ProjectPlanMultiForm({ items, projects }: Props) {
           <div key={row.id} className="grid grid-cols-[1fr_120px_auto] gap-2 items-end">
             <div>
               <label className="block text-xs text-slate-500 mb-1">품목 {idx + 1}</label>
+              <input
+                type="search"
+                value={row.q ?? ''}
+                onChange={e => setRows(prev => prev.map(r => (r.id === row.id ? { ...r, q: e.target.value } : r)))}
+                onKeyDown={e => {
+                  // Enter: 검색된 첫 품목을 고름 (양식은 저장하지 않음)
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  const first = filterItems(items, row.q)[0]
+                  if (first) setRows(prev => prev.map(r => (r.id === row.id ? { ...r, item_id: first.id } : r)))
+                }}
+                placeholder="품목 검색 (이름 일부 입력 후 Enter)"
+                aria-label={`품목 ${idx + 1} 검색`}
+                className="mb-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              />
               <select
                 name="item_id"
                 value={row.item_id}
@@ -123,7 +140,7 @@ export function ProjectPlanMultiForm({ items, projects }: Props) {
                 required
               >
                 <option value="">선택…</option>
-                {items.map(item => (
+                {filterItems(items, row.q, row.item_id).map(item => (
                   <option key={item.id} value={item.id}>
                     {item.name} (현재 {item.quantity})
                   </option>
@@ -182,4 +199,11 @@ export function ProjectPlanMultiForm({ items, projects }: Props) {
       </button>
     </form>
   )
+}
+
+/** 이름에 검색어가 들어간 품목만 (띄어쓰기·대소문자 무시). 이미 고른 품목은 목록에서 빠지지 않게 남김 */
+function filterItems(items: ItemOption[], q: string | undefined, keepId?: string): ItemOption[] {
+  const needle = (q ?? '').replace(/\s+/g, '').toLowerCase()
+  if (!needle) return items
+  return items.filter(item => item.id === keepId || item.name.replace(/\s+/g, '').toLowerCase().includes(needle))
 }
