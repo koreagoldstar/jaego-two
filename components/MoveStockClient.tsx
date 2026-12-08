@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { prepareOutboundLotAction } from '@/app/(dashboard)/move/actions'
 import {
   ALREADY_SHIPPED_MESSAGE,
+  SHIPPED_BEFORE_CONFIRM,
   UNIT_NOT_IN_STOCK_MESSAGE,
   findItemByBarcode,
 } from '@/lib/items/barcodeLookup'
@@ -206,6 +207,7 @@ export function MoveStockClient() {
         setMsg({ type: 'err', text: ALREADY_SHIPPED_MESSAGE })
         return
       }
+      if (hit?.shippedBefore && !window.confirm(SHIPPED_BEFORE_CONFIRM)) return
       if (hit?.unitNotInStock) {
         window.alert(UNIT_NOT_IN_STOCK_MESSAGE)
         setMsg({ type: 'err', text: UNIT_NOT_IN_STOCK_MESSAGE })

@@ -136,9 +136,6 @@ export async function ensureOutboundLotForScan(
   if (existingId) return { ok: true, lotId: existingId, adjusted: false }
 
   const shippedCodesLower = await fetchShippedLotCodesLower(supabase, userId, itemId)
-  if (await wasCodeAlreadyShipped(supabase, userId, itemId, code, shippedCodesLower)) {
-    return { ok: false, error: '이미 출고된 QR 번호입니다.' }
-  }
 
   const { data: lots } = await supabase
     .from('item_stock_lots')
@@ -151,6 +148,10 @@ export async function ensureOutboundLotForScan(
 
   const rows = (lots ?? []) as ActiveLotRow[]
   if (rows.length === 0) {
+    // 같은 번호가 출고 이력에 있어도 재고가 남아 있으면 옛 라벨 번호 중복으로 보고 출고를 허용 (화면에서 확인받음)
+    if (await wasCodeAlreadyShipped(supabase, userId, itemId, code, shippedCodesLower)) {
+      return { ok: false, error: '이미 출고된 QR 번호입니다.' }
+    }
     return { ok: false, error: '현재 재고에 출고할 단위가 없습니다.' }
   }
 

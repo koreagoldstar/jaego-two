@@ -23,7 +23,12 @@ export type BarcodeLookupResult = {
   unitMismatch?: boolean
   /** 재고 lot 없음(수량 0) */
   unitNotInStock?: boolean
+  /** 출고 이력에 같은 번호가 있지만 재고가 남아 있음 — 2026-06 이전 라벨은 출력할 때마다 -001부터 다시 매겨 번호가 겹칠 수 있음 */
+  shippedBefore?: boolean
 }
+
+export const SHIPPED_BEFORE_CONFIRM =
+  '이 QR 번호는 예전에 출고된 기록이 있습니다.\n예전 라벨과 번호가 겹친 것일 수 있습니다.\n\n지금 손에 있는 실물을 출고하는 게 맞으면 [확인]을 누르세요.'
 
 export const ALREADY_SHIPPED_MESSAGE = '이미 출고된 제품입니다.'
 export const UNIT_NOT_IN_STOCK_MESSAGE =
@@ -148,6 +153,17 @@ async function findActiveLotBySuffixIndex(
   return matches[0].id ?? null
 }
 
+async function hasActiveLot(supabase: SupabaseClient, userId: string, itemId: string): Promise<boolean> {
+  const { data: lots } = await supabase
+    .from('item_stock_lots')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('item_id', itemId)
+    .gt('quantity', 0)
+    .limit(1)
+  return (lots ?? []).length > 0
+}
+
 async function findSingleActiveLotForItem(
   supabase: SupabaseClient,
   userId: string,
@@ -244,31 +260,25 @@ export async function findItemByBarcode(
     }
 
     const shipped = await wasUnitLotAlreadyShipped(supabase, userId, code, itemId)
-    if (shipped) {
+    const inStock = await hasActiveLot(supabase, userId, itemId)
+    if (shipped && !inStock) {
       return { itemId, lotId: null, alreadyShipped: true }
     }
+    const shippedBefore = shipped || undefined
 
     if (!strictUnitQr) {
       const suffixIndex = parseUnitSuffixIndex(code)
       if (suffixIndex !== null) {
         const bySuffix = await findActiveLotBySuffixIndex(supabase, userId, itemId, suffixIndex, code)
-        if (bySuffix) return { itemId, lotId: bySuffix }
+        if (bySuffix) return { itemId, lotId: bySuffix, shippedBefore }
       } else {
         const onlyLot = await findSingleActiveLotForItem(supabase, userId, itemId)
-        if (onlyLot) return { itemId, lotId: onlyLot }
+        if (onlyLot) return { itemId, lotId: onlyLot, shippedBefore }
       }
     }
 
-    const { data: lots } = await supabase
-      .from('item_stock_lots')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('item_id', itemId)
-      .gt('quantity', 0)
-      .limit(1)
-
-    if ((lots ?? []).length > 0) {
-      return { itemId, lotId: null, unitMismatch: true }
+    if (inStock) {
+      return { itemId, lotId: null, unitMismatch: true, shippedBefore }
     }
 
     return { itemId, lotId: null, unitNotInStock: true }
