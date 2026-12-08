@@ -5,12 +5,12 @@ import { createClient } from '@/lib/supabase/client'
 import { prepareOutboundLotAction } from '@/app/(dashboard)/move/actions'
 import {
   ALREADY_SHIPPED_MESSAGE,
-  SHIPPED_BEFORE_CONFIRM,
   UNIT_NOT_IN_STOCK_MESSAGE,
   findItemByBarcode,
 } from '@/lib/items/barcodeLookup'
 import { parseUnitSuffixIndex } from '@/lib/items/lotCodes'
 import {
+  DUPLICATE_UNIT_SCAN_CONFIRM,
   DUPLICATE_UNIT_SCAN_MESSAGE,
   markRecentlyOutboundScanned,
   wasRecentlyOutboundScanned,
@@ -106,8 +106,7 @@ export function BulkOutClient() {
       const trimmed = code.trim()
       if (!trimmed) return
 
-      if (wasRecentlyOutboundScanned(trimmed)) {
-        window.alert(DUPLICATE_UNIT_SCAN_MESSAGE)
+      if (wasRecentlyOutboundScanned(trimmed) && !window.confirm(DUPLICATE_UNIT_SCAN_CONFIRM)) {
         setMsg({ type: 'err', text: DUPLICATE_UNIT_SCAN_MESSAGE })
         return
       }
@@ -124,7 +123,6 @@ export function BulkOutClient() {
         setMsg({ type: 'err', text: ALREADY_SHIPPED_MESSAGE })
         return
       }
-      if (hit?.shippedBefore && !window.confirm(SHIPPED_BEFORE_CONFIRM)) return
       if (hit?.unitNotInStock) {
         window.alert(UNIT_NOT_IN_STOCK_MESSAGE)
         setMsg({ type: 'err', text: UNIT_NOT_IN_STOCK_MESSAGE })
@@ -196,15 +194,17 @@ export function BulkOutClient() {
   function confirmPendingScan() {
     if (!pendingScan) return
     const codeKey = pendingScan.code.trim().toLowerCase()
+    const listed = (bucket[pendingScan.itemId]?.scans ?? []).some(s => s.code.toLowerCase() === codeKey)
+    if (codeKey && listed && !window.confirm(DUPLICATE_UNIT_SCAN_CONFIRM)) {
+      setMsg({ type: 'err', text: '이미 스캔 목록에 있는 QR입니다.' })
+      setPendingScan(null)
+      return
+    }
     setBucket(prev => {
       const current = prev[pendingScan.itemId]
       const item = current?.item ?? items.find(i => i.id === pendingScan.itemId)
       if (!item) return prev
       const scans = current?.scans ?? []
-      if (codeKey && scans.some(s => s.code.toLowerCase() === codeKey)) {
-        setMsg({ type: 'err', text: '이미 스캔 목록에 있는 QR입니다.' })
-        return prev
-      }
       return {
         ...prev,
         [pendingScan.itemId]: {
@@ -298,7 +298,7 @@ export function BulkOutClient() {
             continue
           }
 
-          let lotId = hit.lotId ?? scan.lotId
+          let lotId = hit.lotId ?? (hit.shippedBefore ? null : scan.lotId)
           if (!lotId) {
             const prep = await prepareOutboundLotAction(row.item.id, scan.code)
             if (!prep.ok) {

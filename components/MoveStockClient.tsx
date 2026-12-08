@@ -6,12 +6,12 @@ import { createClient } from '@/lib/supabase/client'
 import { prepareOutboundLotAction } from '@/app/(dashboard)/move/actions'
 import {
   ALREADY_SHIPPED_MESSAGE,
-  SHIPPED_BEFORE_CONFIRM,
   UNIT_NOT_IN_STOCK_MESSAGE,
   findItemByBarcode,
 } from '@/lib/items/barcodeLookup'
 import { parseUnitSuffixIndex } from '@/lib/items/lotCodes'
 import {
+  DUPLICATE_UNIT_SCAN_CONFIRM,
   DUPLICATE_UNIT_SCAN_MESSAGE,
   markRecentlyOutboundScanned,
   wasRecentlyOutboundScanned,
@@ -189,8 +189,7 @@ export function MoveStockClient() {
       const trimmed = code.trim()
       if (!trimmed) return
 
-      if (wasRecentlyOutboundScanned(trimmed)) {
-        window.alert(DUPLICATE_UNIT_SCAN_MESSAGE)
+      if (wasRecentlyOutboundScanned(trimmed) && !window.confirm(DUPLICATE_UNIT_SCAN_CONFIRM)) {
         setMsg({ type: 'err', text: DUPLICATE_UNIT_SCAN_MESSAGE })
         return
       }
@@ -207,7 +206,6 @@ export function MoveStockClient() {
         setMsg({ type: 'err', text: ALREADY_SHIPPED_MESSAGE })
         return
       }
-      if (hit?.shippedBefore && !window.confirm(SHIPPED_BEFORE_CONFIRM)) return
       if (hit?.unitNotInStock) {
         window.alert(UNIT_NOT_IN_STOCK_MESSAGE)
         setMsg({ type: 'err', text: UNIT_NOT_IN_STOCK_MESSAGE })

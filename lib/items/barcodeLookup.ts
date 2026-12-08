@@ -27,8 +27,6 @@ export type BarcodeLookupResult = {
   shippedBefore?: boolean
 }
 
-export const SHIPPED_BEFORE_CONFIRM =
-  '이 QR 번호는 예전에 출고된 기록이 있습니다.\n예전 라벨과 번호가 겹친 것일 수 있습니다.\n\n지금 손에 있는 실물을 출고하는 게 맞으면 [확인]을 누르세요.'
 
 export const ALREADY_SHIPPED_MESSAGE = '이미 출고된 제품입니다.'
 export const UNIT_NOT_IN_STOCK_MESSAGE =
