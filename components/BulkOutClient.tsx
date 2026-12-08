@@ -10,7 +10,6 @@ import {
 } from '@/lib/items/barcodeLookup'
 import { parseUnitSuffixIndex } from '@/lib/items/lotCodes'
 import {
-  DUPLICATE_UNIT_SCAN_CONFIRM,
   DUPLICATE_UNIT_SCAN_MESSAGE,
   markRecentlyOutboundScanned,
   wasRecentlyOutboundScanned,
@@ -106,7 +105,8 @@ export function BulkOutClient() {
       const trimmed = code.trim()
       if (!trimmed) return
 
-      if (wasRecentlyOutboundScanned(trimmed) && !window.confirm(DUPLICATE_UNIT_SCAN_CONFIRM)) {
+      if (wasRecentlyOutboundScanned(trimmed)) {
+        window.alert(DUPLICATE_UNIT_SCAN_MESSAGE)
         setMsg({ type: 'err', text: DUPLICATE_UNIT_SCAN_MESSAGE })
         return
       }
@@ -195,7 +195,8 @@ export function BulkOutClient() {
     if (!pendingScan) return
     const codeKey = pendingScan.code.trim().toLowerCase()
     const listed = (bucket[pendingScan.itemId]?.scans ?? []).some(s => s.code.toLowerCase() === codeKey)
-    if (codeKey && listed && !window.confirm(DUPLICATE_UNIT_SCAN_CONFIRM)) {
+    if (codeKey && listed) {
+      window.alert('이미 스캔 목록에 있는 QR입니다.')
       setMsg({ type: 'err', text: '이미 스캔 목록에 있는 QR입니다.' })
       setPendingScan(null)
       return
